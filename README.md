@@ -61,6 +61,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - `LanguageAvailability` requires macOS 15+.
 - Manual `TranslationSession` construction is currently available on macOS 26+ through `TranslationSession(installedSource:target:)`; the crate surfaces those APIs and returns structured `TranslationError` values on older systems.
 
+Build a macOS binary that uses this crate with a deployment target of macOS 14.0 or later. The
+Swift bridge uses Swift concurrency. Rust builds binaries for macOS 11.0 on Apple silicon and for
+macOS 10.12 on `x86_64` by default. With these targets, the binary loads the Swift runtime
+through `@rpath` and stops at launch with an error such as
+`Library not loaded: @rpath/libswift_Concurrency.dylib`. Set `MACOSX_DEPLOYMENT_TARGET=14.0` in
+the environment, or set it for the project in `.cargo/config.toml`:
+
+```toml
+[env]
+MACOSX_DEPLOYMENT_TARGET = "14.0"
+```
+
+Cargo does not link the binary again when only this variable changes, so run `cargo clean`
+after you set it.
+
 ## Threading and timeouts
 
 - `TranslationSession` is not bound to the main actor, and the synchronous calls no longer hop to it. Translation.framework still finishes its work on the main queue, though. On the main thread a synchronous call pumps the main run loop while it waits. On any other thread it needs the main thread to run its run loop (an AppKit app, or a CLI whose main thread calls `CFRunLoopRun`). If the main queue is not serviced within 10 seconds, the call returns `TranslationError::MainRunLoopNotRunning`.
